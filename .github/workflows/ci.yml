@@ -41,7 +41,7 @@ jobs:
       - name: Node smoke test (parse_to_json / parse_to_html)
         run: |
           node --input-type=module -e "
-          import { parse_to_json, parse_to_html, get_version } from './_build/js/release/build/chord_language.js';
+          import { parse_to_json, parse_to_html, slot_chords_json, get_version } from './_build/js/release/build/chord_language.js';
           const r = JSON.parse(parse_to_json('1 3m7 4M7 5 | b7 1'));
           if (!r.success || r.data.lines.length !== 1) { throw new Error('smoke test failed'); }
           const c = JSON.parse(parse_to_json('1@red'));
@@ -52,5 +52,7 @@ jobs:
           if (err.success || err.errors[0].kind !== 'InvalidDegree' || err.errors[0].line !== 2) { throw new Error('error smoke test failed'); }
           const html = parse_to_html('1 3m7\n8x');
           if (!html.includes('chord-error') || !html.includes('IIIm7')) { throw new Error('partial render smoke test failed'); }
+          const slots = JSON.parse(slot_chords_json('| 2m7 57/2 |', 'Eb')).slots;
+          if (slots.length !== 2 || slots[0].parts[0].name !== 'Fm7' || slots[1].parts[0].name !== 'B♭7/F') { throw new Error('slot chords smoke test failed'); }
           console.log('smoke OK, version', get_version());
           "

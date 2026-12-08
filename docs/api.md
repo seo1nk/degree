@@ -25,6 +25,7 @@ import {
   chord_css,
   highlight_spans,
   format_score,
+  slot_chords_json,
   get_version,
   health_check,
 } from ".../chord_language.js";
@@ -144,6 +145,35 @@ inline_chord_html("smile");  // => ''
 - 正しく読めた行を整える: トークンの間を空白 1 つ(小節線の前後も。`|1 4|` → `| 1 4 |`)、指示を `[key: +2]` `[bpm: 140]` `[time: 3/4]` の形、フロントマターを `key: G` の形、セクションを `[名前]` に
 - 歌詞の付いたコード行は、各スロットの書き始めの桁に、そのスロットの歌詞の書き始めを置く(全角などは 2 桁として数える)
 - エラーのある行(とそれに付いた歌詞行)は、書いたとおりに残して行末の空白を落とす。ただしエラーのあるコード行でも、小節線の前後だけは空白 1 つにそろえる(`|1 8x|` → `| 1 8x |`。括弧や指示の中の `|` は触らない)。コード記号の綴り(`#4` / `s4` など)はどの行でも書いたとおりに残す
+
+### `slot_chords_json(input: string, key: string): string`(v1.10)
+
+コード譜の本文を、**スロット(小節)ごとの実音コード名**にして JSON 文字列で返す。HTML ではなく文字のまま実音コード名がほしい呼び出し側(楽譜エディタで小節ごとにコード進行を書く、など)のための API。
+
+```jsonc
+{
+  "slots": [
+    { "line": 1, "start": 2, "end": 5, "text": "2m7", "kind": "chord",
+      "parts": [{ "name": "Fm7", "degree": "IIm7", "root": "F", "suffix": "m7" }] },
+    { "line": 1, "start": 6, "end": 14, "text": "57(b9)/2", "kind": "chord",
+      "parts": [{ "name": "B♭7(♭9)/F", "degree": "V7(♭9)/II", "root": "B♭", "suffix": "7(♭9)", "bass": "F" }] },
+    { "line": 1, "start": 15, "end": 22, "text": "4-_-5-6", "kind": "group",
+      "parts": [{ "name": "A♭", ... }, null, { "name": "B♭", ... }, { "name": "C", ... }] },
+    { "line": 1, "start": 23, "end": 24, "text": "%", "kind": "repeat", "parts": [] },
+    { "line": 1, "start": 25, "end": 27, "text": "8x", "kind": "error", "parts": [],
+      "error": { "kind": "InvalidDegree", "message": "...", "line": 1, "position": 25, "token": "8x" } }
+  ],
+  "errors": []   // スロットに付かないエラー(不正なキー・不正な指示)
+}
+```
+
+- `key`: `parse_to_notes_html` と同じキー名(短調は末尾に `m`)。不正なら `C` で読み、`errors` に `InvalidKey` を積む
+- `kind`: `chord`(コード 1 つ。`2m7-5` のハーフディミニッシュも 1 つ)`group`(`-` で等分したパート。`_` の空きパートは `null`)`repeat`(`%`)`nc`(`NC` / `N.C.`)`blank`(`_` の空の拍)`error`(読めないスロット)
+- パートの `name` は実音のコード名(`parse_to_notes_html` のコードタブと同じ文字)、`degree` はディグリー表示(`parse_to_html` と同じ文字)。`root` `bass` は実音名、`suffix` はルートとベースの間の文字(ディグリー表示と共通)
+- `start` `end` は行内の**文字位置(コードポイント単位)**で、`highlight_spans` と同じ単位。`line` は 1 始まり
+- 転調指示 `[key: 値]` は文書順に効く(スロットにはならない)。`[bpm: 値]` `[time: 値]` は読み飛ばす。小節線 `|` はスロットにならない
+- `parse` と違い、**エラーはスロットごと**に付く(行ごと捨てない)。読めないスロットがあっても、ほかのスロットは読める(入力中のプレビュー用)
+- フロントマター・歌詞行・セクションは書かない前提(書いた場合は読めないスロットになる)
 
 ### `get_version(): string` / `health_check(): string`
 

@@ -18,6 +18,7 @@ options(
         "chord_css",
         "highlight_spans",
         "format_score",
+        "slot_chords_json",
         "get_version",
         "health_check",
       ],

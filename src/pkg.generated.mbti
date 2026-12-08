@@ -72,6 +72,8 @@ pub fn render_result_html(String, ParseResult) -> String
 
 pub fn render_widget_html(String) -> String
 
+pub fn slot_chords_json(String, String) -> String
+
 pub fn too_many_lyric_fragments_error(Int, Int, Int) -> ParseError
 
 pub fn unclosed_frontmatter_error(Int) -> ParseError
